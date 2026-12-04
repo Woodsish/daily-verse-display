@@ -19,11 +19,6 @@ void displayBegin() {
     lcd.init();
     lcd.setRotation(DISPLAY_ROTATION);
     lcd.setBrightness(AWAKE_BRIGHTNESS);
-    // Bring-up check: should flash red, green, blue.
-    // Delete when wiring is correct.
-    lcd.fillScreen(TFT_RED); delay(400);
-    lcd.fillScreen(TFT_GREEN); delay(400);
-    lcd.fillScreen(TFT_BLUE); delay(400);
     lcd.fillScreen(TFT_BLACK);
 }
 
