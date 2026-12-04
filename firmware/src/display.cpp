@@ -6,8 +6,8 @@
 static LGFX lcd;
 
 static const int DISPLAY_ROTATION = 1;      // 0 = portrait 320x480; 1 or 3 = landscape 480x320
-static const int AWAKE_BRIGHTNESS = 255;    // 0-255
-static const int ASLEEP_BRIGHTNESS = 0;     // set to e.g. 15 for "dim" instead of off
+static int awakeBrightness = 255;
+static int asleepBrightness = 0;
 
 static void centered(const char* s, int cx, int y, bool large) {
     if (large) lcd.setFont(&lgfx::fonts::Font4);
@@ -18,12 +18,18 @@ static void centered(const char* s, int cx, int y, bool large) {
 void displayBegin() {
     lcd.init();
     lcd.setRotation(DISPLAY_ROTATION);
-    lcd.setBrightness(AWAKE_BRIGHTNESS);
+    lcd.setBrightness(awakeBrightness);
     lcd.fillScreen(TFT_BLACK);
 }
 
+void displaySetBrightness(int awake, int asleep) {
+    awakeBrightness = constrain(awake, 0, 255);
+    asleepBrightness = constrain(asleep, 0, 255);
+    lcd.setBrightness(awakeBrightness);
+}
+
 void displaySetOn(bool on) {
-    lcd.setBrightness(on ? AWAKE_BRIGHTNESS : ASLEEP_BRIGHTNESS);
+    lcd.setBrightness(on ? awakeBrightness : asleepBrightness);
 }
 
 bool displayShowJpeg(const uint8_t* data, size_t len) {
@@ -31,7 +37,7 @@ bool displayShowJpeg(const uint8_t* data, size_t len) {
 }
 
 void displayShowStatus(const char* line1, const char* line2) {
-    lcd.setBrightness(AWAKE_BRIGHTNESS);
+    lcd.setBrightness(awakeBrightness);
     lcd.fillScreen(TFT_BLACK);
     lcd.setTextColor(TFT_WHITE, TFT_BLACK);
     int cx = lcd.width() / 2;
@@ -40,7 +46,7 @@ void displayShowStatus(const char* line1, const char* line2) {
 }
 
 void displayShowSetup(const char* apName) {
-    lcd.setBrightness(AWAKE_BRIGHTNESS);
+    lcd.setBrightness(awakeBrightness);
     lcd.fillScreen(TFT_BLACK);
     lcd.setTextColor(TFT_WHITE, TFT_BLACK);
 

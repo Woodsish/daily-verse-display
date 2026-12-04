@@ -7,8 +7,14 @@
 #include "display.h"
 
 static WiFiManager wm;
-static WiFiManagerParameter *pTz, *pWake, *pSleep;
+static WiFiManagerParameter *pTz, *pWake, *pSleep, *pAwakeBrightness, *pAsleepBrightness;
 static String tzHtml;   // HTML for the timezone dropdown
+
+static int parseBrightness(const char* value, int fallback) {
+    String input(value);
+    input.trim();
+    return input.length() == 0 ? fallback : constrain(input.toInt(), 0, 255);
+}
 
 static String buildTzHtml(int selected) {
     String h = "<br><label for='tzsel'>Timezone</label><select name='tzsel' id='tzsel'>";
@@ -27,7 +33,9 @@ static String buildTzHtml(int selected) {
 
 static void onSave() {
     int tzi = wm.server->hasArg("tzsel") ? wm.server->arg("tzsel").toInt() : 0;
-    settingsSave(tzi, pWake->getValue(), pSleep->getValue());
+    settingsSave(tzi, pWake->getValue(), pSleep->getValue(),
+                 parseBrightness(pAwakeBrightness->getValue(), 255),
+                 parseBrightness(pAsleepBrightness->getValue(), 0));
 }
 
 void wifiSetup(bool forceReset) {
@@ -38,7 +46,14 @@ void wifiSetup(bool forceReset) {
     pTz = new WiFiManagerParameter(tzHtml.c_str());
     pWake = new WiFiManagerParameter("wake", "Wake time (HH:MM)", s.wake.c_str(), 5, "type='time'");
     pSleep = new WiFiManagerParameter("sleep", "Sleep time (HH:MM)", s.sleep.c_str(), 5, "type='time'");
+    pAwakeBrightness = new WiFiManagerParameter("awakeBright", "Awake brightness (0-255)",
+                                                String(s.awakeBrightness).c_str(), 3,
+                                                "type='number' min='0' max='255' step='1'");
+    pAsleepBrightness = new WiFiManagerParameter("sleepBright", "Asleep brightness (0-255)",
+                                                 String(s.asleepBrightness).c_str(), 3,
+                                                 "type='number' min='0' max='255' step='1'");
     wm.addParameter(pTz); wm.addParameter(pWake); wm.addParameter(pSleep);
+    wm.addParameter(pAwakeBrightness); wm.addParameter(pAsleepBrightness);
     wm.setSaveParamsCallback(onSave); wm.setConfigPortalTimeout(180);
 
     WiFi.mode(WIFI_STA);

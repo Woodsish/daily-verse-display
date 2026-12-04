@@ -29,6 +29,8 @@ void setup() {
   displayShowStatus("Connecting to WiFi", "Starting up...");
   wifiSetup(digitalRead(0) == LOW); //held at power-up = reset WiFi settings
 
+  Settings settings = settingsLoad();
+  displaySetBrightness(settings.awakeBrightness, settings.asleepBrightness);
   displayShowStatus("Connected", WiFi.SSID().c_str());
   Serial.println(clockBegin() ? "Time synced" : "Time sync failed:");
   
