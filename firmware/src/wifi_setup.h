@@ -1,3 +1,3 @@
 // wifi_setup.h
 #pragma once
-void wifiSetup(bool forceReset);
+bool wifiSetup(bool forceReset, bool openPortal = false);

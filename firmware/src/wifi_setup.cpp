@@ -7,7 +7,8 @@
 #include "display.h"
 
 static WiFiManager wm;
-static WiFiManagerParameter *pTz, *pWake, *pSleep, *pAwakeBrightness, *pAsleepBrightness;
+static WiFiManagerParameter *pTz = nullptr, *pWake = nullptr, *pSleep = nullptr;
+static WiFiManagerParameter *pAwakeBrightness = nullptr, *pAsleepBrightness = nullptr;
 static String tzHtml;   // HTML for the timezone dropdown
 
 static int parseBrightness(const char* value, int fallback) {
@@ -38,22 +39,23 @@ static void onSave() {
                  parseBrightness(pAsleepBrightness->getValue(), 0));
 }
 
-void wifiSetup(bool forceReset) {
+bool wifiSetup(bool forceReset, bool openPortal) {
     if (forceReset) wm.resetSettings();
-    Settings s = settingsLoad();
-
-    tzHtml = buildTzHtml(s.tzIndex);
-    pTz = new WiFiManagerParameter(tzHtml.c_str());
-    pWake = new WiFiManagerParameter("wake", "Wake time (HH:MM)", s.wake.c_str(), 5, "type='time'");
-    pSleep = new WiFiManagerParameter("sleep", "Sleep time (HH:MM)", s.sleep.c_str(), 5, "type='time'");
-    pAwakeBrightness = new WiFiManagerParameter("awakeBright", "Awake brightness (0-255)",
-                                                String(s.awakeBrightness).c_str(), 3,
-                                                "type='number' min='0' max='255' step='1'");
-    pAsleepBrightness = new WiFiManagerParameter("sleepBright", "Asleep brightness (0-255)",
-                                                 String(s.asleepBrightness).c_str(), 3,
-                                                 "type='number' min='0' max='255' step='1'");
-    wm.addParameter(pTz); wm.addParameter(pWake); wm.addParameter(pSleep);
-    wm.addParameter(pAwakeBrightness); wm.addParameter(pAsleepBrightness);
+    if (pTz == nullptr) {
+        Settings s = settingsLoad();
+        tzHtml = buildTzHtml(s.tzIndex);
+        pTz = new WiFiManagerParameter(tzHtml.c_str());
+        pWake = new WiFiManagerParameter("wake", "Wake time (HH:MM)", s.wake.c_str(), 5, "type='time'");
+        pSleep = new WiFiManagerParameter("sleep", "Sleep time (HH:MM)", s.sleep.c_str(), 5, "type='time'");
+        pAwakeBrightness = new WiFiManagerParameter("awakeBright", "Awake brightness (0-255)",
+                                                    String(s.awakeBrightness).c_str(), 3,
+                                                    "type='number' min='0' max='255' step='1'");
+        pAsleepBrightness = new WiFiManagerParameter("sleepBright", "Asleep brightness (0-255)",
+                                                     String(s.asleepBrightness).c_str(), 3,
+                                                     "type='number' min='0' max='255' step='1'");
+        wm.addParameter(pTz); wm.addParameter(pWake); wm.addParameter(pSleep);
+        wm.addParameter(pAwakeBrightness); wm.addParameter(pAsleepBrightness);
+    }
     wm.setSaveParamsCallback(onSave); wm.setConfigPortalTimeout(180);
 
     WiFi.mode(WIFI_STA);
@@ -62,5 +64,10 @@ void wifiSetup(bool forceReset) {
     wm.setAPCallback([](WiFiManager* w) {
         displayShowSetup(w->getConfigPortalSSID().c_str());
     });
-    if (!wm.autoConnect(name.c_str())) ESP.restart();
+    if (openPortal) return wm.startConfigPortal(name.c_str());
+    if (!wm.autoConnect(name.c_str())) {
+        ESP.restart();
+        return false;
+    }
+    return true;
 }
