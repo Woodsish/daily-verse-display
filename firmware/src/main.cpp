@@ -26,8 +26,12 @@ void setup() {
   displayBegin();
 
   pinMode(0, INPUT_PULLUP); // BOOT button
-  displayShowStatus("Connecting to WiFi", "Starting up...");
-  wifiSetup(digitalRead(0) == LOW); //held at power-up = reset WiFi settings
+    displayShowStatus("Starting up...", "Hold B to reset WiFi");
+  delay(3000); // time to press and hold B
+  bool resetWifi = digitalRead(0) == LOW; // LOW = pressed
+
+  displayShowStatus("Connecting to WiFi", resetWifi ? "Resetting..." : "");
+  wifiSetup(resetWifi);
 
   Settings settings = settingsLoad();
   displaySetBrightness(settings.awakeBrightness, settings.asleepBrightness);
